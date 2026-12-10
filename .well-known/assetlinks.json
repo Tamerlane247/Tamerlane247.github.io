@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.tamerlane247.twa",
+        "sha256_cert_fingerprints": ["94:74:AE:A0:96:3C:06:C7:14:0A:6F:7E:58:01:28:A7:7D:C7:50:94:3B:39:E8:28:48:46:E5:F4:F5:67:9F:C8"]
+      }
+    }]
