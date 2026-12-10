@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Safelight — Photo Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a1c22"><link rel="icon" href="icon-192.png"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a1c22;--panel:#23262e;--line:#353945;--text:#e9e6df;--dim:#9a9aa3;--acc:#e0533f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#ecebe7;--panel:#fff;--line:#d6d4cf;--text:#1c1d22;--dim:#66666e;color-scheme:light}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.4 Sora,system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:17px;margin:0 auto 0 0;font-weight:600}h1 span{color:var(--acc)}
+button,select,label.btn{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer}
+button:hover,label.btn:hover{border-color:var(--acc)}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;display:grid;place-items:center;padding:16px;min-width:0;position:relative}
+canvas{max-width:100%;max-height:100%;box-shadow:0 8px 30px #0006}
+#empty{text-align:center;color:var(--dim);border:2px dashed var(--line);border-radius:12px;padding:40px 28px}
+#empty.drag{border-color:var(--acc)}
+aside{width:290px;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px}
+h2{font-size:13px;color:var(--dim);font-weight:400;margin:16px 0 8px}h2:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:78px 1fr 34px;align-items:center;gap:8px;margin:6px 0}
+.row output{text-align:right;color:var(--dim);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.grid{display:flex;flex-wrap:wrap;gap:6px}.grid button{flex:1 0 28%;padding:6px}
+.grid button.on{border-color:var(--acc);color:var(--acc)}
+@media(max-width:760px){main{flex-direction:column}aside{width:auto;border-left:0;border-top:1px solid var(--line);max-height:45vh}#stage{min-height:40vh}}
+</style></head><body>
+<header><h1>Safe<span>light</span></h1>
+<label class="btn">Open photo<input type="file" id="file" accept="image/*" hidden></label>
+<button id="undo">Undo</button><button id="cmp">Hold to compare</button>
+<select id="fmt"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select>
+<button class="pri" id="save">Export</button></header>
+<main><div id="stage"><div id="empty">Drop a photo here or tap <b>Open photo</b></div><canvas id="cv" hidden></canvas></div>
+<aside>
+<h2>Looks</h2><div class="grid" id="looks"></div>
+<h2>Light &amp; colour</h2><div id="sliders"></div>
+<h2>Crop</h2><div class="grid" id="crops"></div>
+<h2>Rotate &amp; flip</h2><div class="grid">
+<button data-t="rl">⟲ Left</button><button data-t="rr">⟳ Right</button><button data-t="fh">Flip ↔</button><button data-t="fv">Flip ↕</button><button data-t="reset">Reset all</button></div>
+</aside></main>
+<script>
+const S=[["exposure","Exposure",-100,100],["contrast","Contrast",-100,100],["saturation","Saturation",-100,100],["warmth","Warmth",-100,100],["hue","Hue",-180,180],["fade","Fade",0,100],["blur","Blur",0,20],["vignette","Vignette",0,100]];
+const LOOKS={Original:{},Vivid:{contrast:20,saturation:40,exposure:5},Mono:{saturation:-100,contrast:15},Fade:{fade:40,contrast:-15,saturation:-20},Warm:{warmth:45,saturation:10},Cool:{warmth:-45},Noir:{saturation:-100,contrast:50,vignette:60,exposure:-10},Film:{fade:25,warmth:20,vignette:35,contrast:10}};
+const CROPS={Free:0,"1:1":1,"4:5":.8,"16:9":16/9,"3:2":1.5,"9:16":9/16};
+const def=()=>({exposure:0,contrast:0,saturation:0,warmth:0,hue:0,fade:0,blur:0,vignette:0,rot:0,fh:1,fv:1,crop:"Free"});
+let st=def(),hist=[],img=null,cmp=false;
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),$=id=>document.getElementById(id);
+const sl=$("sliders");
+S.forEach(([k,n,a,b])=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<span>${n}</span><input type="range" min="${a}" max="${b}" value="0" id="s-${k}"><output id="o-${k}">0</output>`;sl.append(r);
+ const i=r.querySelector("input");i.addEventListener("pointerdown",push);i.addEventListener("keydown",push);
+ i.oninput=()=>{st[k]=+i.value;sync();draw()};i.ondblclick=()=>{push();st[k]=0;sync();draw()}});
+for(const n in LOOKS){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{push();Object.assign(st,def(),{rot:st.rot,fh:st.fh,fv:st.fv,crop:st.crop},LOOKS[n]);sync();draw()};$("looks").append(b)}
+for(const n in CROPS){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{push();st.crop=n;sync();draw()};$("crops").append(b)}
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{push();const t=b.dataset.t;
+ if(t=="rl")st.rot=(st.rot+270)%360;if(t=="rr")st.rot=(st.rot+90)%360;if(t=="fh")st.fh*=-1;if(t=="fv")st.fv*=-1;if(t=="reset")st=def();sync();draw()});
+function push(){hist.push(JSON.stringify(st));if(hist.length>50)hist.shift()}
+$("undo").onclick=()=>{if(hist.length){st=JSON.parse(hist.pop());sync();draw()}};
+function sync(){S.forEach(([k])=>{$("s-"+k).value=st[k];$("o-"+k).textContent=st[k]});
+ [...$("crops").children].forEach(b=>b.classList.toggle("on",b.textContent==st.crop))}
+function filt(s){const w=s.warmth;return `brightness(${1+s.exposure/100}) contrast(${1+s.contrast/100}) saturate(${1+s.saturation/100}) sepia(${Math.max(0,w)/250}) hue-rotate(${s.hue+(w<0?w*.3:0)}deg) blur(${s.blur*(cv.width/1200)}px)`}
+function render(c,x,s,scale){const sw=img.naturalWidth*scale,sh=img.naturalHeight*scale,side=s.rot%180!=0;
+ let W=side?sh:sw,H=side?sw:sh,cw=W,ch=H;const ar=CROPS[s.crop];
+ if(ar){if(W/H>ar)cw=H*ar;else ch=W/ar}
+ c.width=Math.round(cw);c.height=Math.round(ch);x.save();x.filter=filt(s);
+ x.translate(cw/2,ch/2);x.rotate(s.rot*Math.PI/180);x.scale(s.fh,s.fv);x.drawImage(img,-sw/2,-sh/2,sw,sh);x.restore();x.filter="none";
+ if(s.fade){x.fillStyle=`rgba(128,124,118,${s.fade/250})`;x.fillRect(0,0,cw,ch)}
+ if(s.vignette){const g=x.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.3,cw/2,ch/2,Math.hypot(cw,ch)/2);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(0,0,0,${s.vignette/110})`);x.fillStyle=g;x.fillRect(0,0,cw,ch)}}
+function draw(){if(!img)return;const m=1600/Math.max(img.naturalWidth,img.naturalHeight);render(cv,ctx,cmp?def():st,Math.min(1,m))}
+function load(f){if(!f||!f.type.startsWith("image/"))return;const i=new Image();i.onload=()=>{img=i;hist=[];st=def();sync();$("empty").hidden=true;cv.hidden=false;draw()};i.src=URL.createObjectURL(f)}
+$("file").onchange=e=>load(e.target.files[0]);
+const stg=$("stage");stg.ondragover=e=>{e.preventDefault();$("empty").classList.add("drag")};stg.ondragleave=()=>$("empty").classList.remove("drag");
+stg.ondrop=e=>{e.preventDefault();$("empty").classList.remove("drag");load(e.dataTransfer.files[0])};
+const c=$("cmp");["pointerdown","pointerup","pointerleave"].forEach(ev=>c.addEventListener(ev,()=>{cmp=ev=="pointerdown";draw()}));
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key=="z"){e.preventDefault();$("undo").click()}});
+$("save").textContent="Save / Share";
+$("save").onclick=()=>{if(!img)return;const t=$("fmt").value,ext=t=="image/png"?"png":"jpg",o=document.createElement("canvas");render(o,o.getContext("2d"),st,1);
+ o.toBlob(async b=>{const name="safelight_"+Date.now()+"."+ext,f=new File([b],name,{type:t});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Edited photo"});return}catch(e){if(e.name=="AbortError")return}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click()},t,.95)};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+sync();
+</script></body></html>
