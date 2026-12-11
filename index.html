@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Safelight — Photo Editor</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a1c22"><link rel="icon" href="icon-192.png"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1a1c22;--panel:#23262e;--line:#353945;--text:#e9e6df;--dim:#9a9aa3;--acc:#e0533f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -39,16 +39,34 @@ h2{color:var(--text);font-weight:600;font-size:14px;margin:0 0 10px}
 .grid button{border-radius:14px;font-size:13px;padding:9px 6px}
 canvas{border-radius:14px;touch-action:none}#empty{border-radius:22px;background:#ffffff06}
 #busy{box-shadow:0 6px 20px #0007;font-weight:600}
+#stage{overflow:hidden;min-height:0}canvas{max-height:calc(100vh - 150px)}#empty{cursor:pointer}
+@media(max-width:760px){#stage{height:56vh;min-height:0;flex:none}canvas{max-height:100%}}
+a.btn{font:inherit;color:var(--text);background:#2a2e38;border:1px solid #3a3f4c;border-radius:999px;padding:7px 11px}
+.wh{width:84px;height:84px;border-radius:50%;position:relative;margin:auto;touch-action:none;box-shadow:0 0 0 2px #333845;background:radial-gradient(circle,#ddd 0,#ddd0 72%),conic-gradient(hsl(0 85% 55%),hsl(60 85% 55%),hsl(120 85% 55%),hsl(180 85% 55%),hsl(240 85% 55%),hsl(300 85% 55%),hsl(360 85% 55%))}
+.wh i{position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 4px #000;transform:translate(-50%,-50%);left:50%;top:50%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:flex!important;flex-direction:column;height:100dvh!important;min-height:0!important;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input[type=text],input:not([type]){-webkit-user-select:text;user-select:text}
+header{flex:none;padding:8px 12px!important;gap:6px!important}header button,header select,header .btn{padding:6px 11px!important;font-size:13px!important}h1{font-size:15px!important}h1 img{width:26px!important;height:26px!important}
+body>main{flex:1;min-height:0;display:flex}#stage{flex:1!important;height:auto!important;min-height:0!important;overflow:hidden;background:#111317}
+canvas{transform-origin:center;will-change:transform;max-height:100%!important}
+#dock{flex:none;display:flex;flex-direction:column;background:#1c1e24;border-top:1px solid var(--line)}
+#panel{height:34vh;overflow-y:auto;padding:12px 14px}#panel .sec{display:none;background:none;border:0;padding:0;margin:0;border-radius:0}#panel .sec.act{display:block}#panel h2{display:none}
+#tabs{display:flex;overflow-x:auto;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#16181d;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;background:none;border:0;border-radius:10px;padding:9px 13px;color:var(--dim);font-size:13px;box-shadow:none}#tabs button.on{color:#fff;background:#e0533f1f;box-shadow:inset 0 -2px var(--acc)}
+@media(max-width:899px){body>main{flex-direction:column}}
+@media(min-width:900px){body>main #dock{width:360px;border-top:0;border-left:1px solid var(--line)}body>main #panel{flex:1;height:auto}}
+body>main{max-width:none!important;margin:0!important;padding:0!important;width:100%}
 </style></head><body>
 <header><h1><img src="icon-192.png" alt="">Safe<span>light</span></h1>
-<label class="btn">Open photo<input type="file" id="file" accept="image/*" hidden></label>
-<button id="undo">Undo</button><button id="cmp">Before / After</button>
+<a class="btn" href="video.html" style="text-decoration:none">🎬 Video</a><label class="btn">Open photo<input type="file" id="file" accept="image/*" hidden></label>
+<button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="cmp">Before / After</button>
 <select id="fmt"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select>
 <button class="pri" id="save">Export</button></header>
-<main><div id="stage"><div id="empty">Drop a photo here or tap <b>Open photo</b></div><canvas id="cv" hidden></canvas><div id="busy" hidden></div></div>
+<main><div id="stage"><div id="empty">Tap here to open a photo</div><canvas id="cv" hidden></canvas><div id="busy" hidden></div></div>
 <aside>
 <h2>AI tools</h2><div class="grid">
-<button data-ai="enh">✨ Auto enhance</button><button data-ai="rm">✂️ Remove background</button><button data-ai="blur">🌫️ Portrait blur</button><button data-ai="chg">🎨 Change background</button><button data-ai="hq">🔍 Quality 2x</button><button data-ai="sketch">✏️ Pencil sketch</button></div>
+<button data-ai="enh">✨ Auto enhance</button><button data-ai="rm">✂️ Remove background</button><button data-ai="blur">🌫️ Portrait blur</button><button data-ai="chg">🎨 Change background</button><button data-ai="hq">🔍 Quality 2x</button><button data-ai="sketch">✏️ Pencil sketch</button><button data-ai="bokeh">🔆 Bokeh</button></div>
 <div class="row" style="grid-template-columns:1fr auto"><span>Background colour</span><input type="color" id="bgc" value="#3b6ea5"></div>
 <div style="display:flex;gap:6px;margin-top:8px"><input id="prompt" placeholder="Type: warm and bright, blur background…"><button id="go">Go</button></div>
 <h2>Beauty (AI)</h2><div class="grid">
@@ -62,6 +80,8 @@ canvas{border-radius:14px;touch-action:none}#empty{border-radius:22px;background
 <h2>Frames</h2><div class="grid" id="frames"><button data-fr="none">None</button><button data-fr="white">White</button><button data-fr="black">Black</button><button data-fr="polaroid">Polaroid</button></div>
 <h2>Looks</h2><div class="grid" id="looks"></div>
 <h2>Light &amp; colour</h2><div id="sliders"></div>
+<h2>Colour grading (Pro)</h2><div id="grade"></div><div id="wheels" style="display:flex;justify-content:space-around;gap:8px;margin:12px 0 0;font-size:12px;color:var(--dim)"></div>
+<h2>Colour mixer (HSL)</h2><div class="grid" id="mixc"></div><div id="mixs"></div>
 <h2>Crop</h2><div class="grid" id="crops"></div>
 <h2>Rotate &amp; flip</h2><div class="grid">
 <button data-t="rl">⟲ Left</button><button data-t="rr">⟳ Right</button><button data-t="fh">Flip ↔</button><button data-t="fv">Flip ↕</button><button data-t="reset">Reset all</button></div>
@@ -70,20 +90,47 @@ canvas{border-radius:14px;touch-action:none}#empty{border-radius:22px;background
 const S=[["exposure","Exposure",-100,100],["contrast","Contrast",-100,100],["saturation","Saturation",-100,100],["warmth","Warmth",-100,100],["hue","Hue",-180,180],["fade","Fade",0,100],["blur","Blur",0,20],["vignette","Vignette",0,100]];
 const LOOKS={Original:{},Vivid:{contrast:20,saturation:40,exposure:5},Mono:{saturation:-100,contrast:15},Fade:{fade:40,contrast:-15,saturation:-20},Warm:{warmth:45,saturation:10},Cool:{warmth:-45},Noir:{saturation:-100,contrast:50,vignette:60,exposure:-10},Film:{fade:25,warmth:20,vignette:35,contrast:10}};
 const CROPS={Free:0,"1:1":1,"4:5":.8,"16:9":16/9,"3:2":1.5,"9:16":9/16};
-const def=()=>({exposure:0,contrast:0,saturation:0,warmth:0,hue:0,fade:0,blur:0,vignette:0,rot:0,fh:1,fv:1,crop:"Free",text:"",tsize:8,tcol:"#ffffff",tx:.5,ty:.85,frame:"none"});
+const def=()=>({exposure:0,contrast:0,saturation:0,warmth:0,hue:0,fade:0,blur:0,vignette:0,rot:0,fh:1,fv:1,crop:"Free",text:"",tsize:8,tcol:"#ffffff",tx:.5,ty:.85,frame:"none",hi:0,sh:0,wh:0,bk:0,tint:0,shH:220,shA:0,mdH:0,mdA:0,hiH:40,hiA:0,grain:0,mix:[...Array(8)].map(()=>[0,0,0])});
 let st=def(),hist=[],img=null,cmp=false;
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),$=id=>document.getElementById(id);
 const sl=$("sliders");
-S.forEach(([k,n,a,b])=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<span>${n}</span><input type="range" min="${a}" max="${b}" value="0" id="s-${k}"><output id="o-${k}">0</output>`;sl.append(r);
+const G=[["hi","Highlights",-100,100],["sh","Shadows",-100,100],["wh","Whites",-100,100],["bk","Blacks",-100,100],["tint","Tint",-100,100],["grain","Grain",0,100]].map(g=>[...g,"grade"]);
+[...S,...G].forEach(([k,n,a,b,box])=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<span>${n}</span><input type="range" min="${a}" max="${b}" value="0" id="s-${k}"><output id="o-${k}">0</output>`;(box?$(box):sl).append(r);
  const i=r.querySelector("input");i.addEventListener("pointerdown",push);i.addEventListener("keydown",push);
  i.oninput=()=>{st[k]=+i.value;sync();draw()};i.ondblclick=()=>{push();st[k]=0;sync();draw()}});
 for(const n in LOOKS){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{push();Object.assign(st,def(),{rot:st.rot,fh:st.fh,fv:st.fv,crop:st.crop,text:st.text,tsize:st.tsize,tcol:st.tcol,tx:st.tx,ty:st.ty,frame:st.frame},LOOKS[n]);sync();draw()};$("looks").append(b)}
 for(const n in CROPS){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{push();st.crop=n;sync();draw()};$("crops").append(b)}
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{push();const t=b.dataset.t;
  if(t=="rl")st.rot=(st.rot+270)%360;if(t=="rr")st.rot=(st.rot+90)%360;if(t=="fh")st.fh*=-1;if(t=="fv")st.fv*=-1;if(t=="reset")st=def();sync();draw()});
-function push(){hist.push({s:JSON.stringify(st),i:img});if(hist.length>50)hist.shift()}
-$("undo").onclick=()=>{if(hist.length){const h=hist.pop();st=JSON.parse(h.s);img=h.i;sync();draw()}};
-function sync(){S.forEach(([k])=>{$("s-"+k).value=st[k];$("o-"+k).textContent=st[k]});
+let fut=[];
+function push(){fut=[];hist.push({s:JSON.stringify(st),i:img});if(hist.length>50)hist.shift()}
+$("undo").onclick=()=>{if(hist.length){fut.push({s:JSON.stringify(st),i:img});const h=hist.pop();st=JSON.parse(h.s);img=h.i;sync();draw()}};
+$("redo").onclick=()=>{if(fut.length){hist.push({s:JSON.stringify(st),i:img});const h=fut.pop();st=JSON.parse(h.s);img=h.i;sync();draw()}};
+$("empty").onclick=()=>$("file").click();
+const hr=h=>[0,8,4].map(n=>{const k=(n+h/30)%12;return .5-.5*Math.max(-1,Math.min(k-3,9-k,1))});
+function grade(x,s,w,h){const mixOn=s.mix&&s.mix.some(m=>m[0]||m[1]||m[2]);if(!(s.hi||s.sh||s.wh||s.bk||s.tint||s.shA||s.mdA||s.hiA||s.grain||mixOn))return;
+ const sc=hr(s.shH),mc=hr(s.mdH),hc=hr(s.hiH),T=[.03,-.06,.03].map(v=>v*s.tint/100),L=[0,1,2].map(()=>new Uint8ClampedArray(256));
+ for(let v=0;v<256;v++){const t=v/255,u=1-t,o=t+.25*s.sh/100*u*u*t*4+.25*s.hi/100*t*t*u*4+.15*s.wh/100*t*t*t+.15*s.bk/100*u*u*u;
+  for(let c=0;c<3;c++)L[c][v]=(o+T[c]+(sc[c]-.5)*s.shA/100*.35*u*u+(mc[c]-.5)*s.mdA/100*.3*4*t*u+(hc[c]-.5)*s.hiA/100*.35*t*t)*255}
+ let HL;if(mixOn){HL=new Float32Array(1080);const C=[0,30,60,120,180,240,270,300,360];for(let q=0;q<360;q++){let i=0;while(C[i+1]<=q)i++;const t=(q-C[i])/(C[i+1]-C[i]),A=s.mix[i],B=s.mix[(i+1)%8];for(let j=0;j<3;j++)HL[q*3+j]=A[j]*(1-t)+B[j]*t}}
+ const id=x.getImageData(0,0,w,h),d=id.data,g=s.grain*.6;
+ for(let i=0;i<d.length;i+=4){let r=L[0][d[i]],G=L[1][d[i+1]],b=L[2][d[i+2]];
+  if(mixOn){r/=255;G/=255;b/=255;const mx=Math.max(r,G,b),mn=Math.min(r,G,b),dd=mx-mn,l=(mx+mn)/2;
+   if(dd>.02){let sa=dd/(1-Math.abs(2*l-1)),hh=(mx==r?((G-b)/dd+6)%6:mx==G?(b-r)/dd+2:(r-G)/dd+4)*60;const k=(hh|0)%360*3;
+    hh=(hh+HL[k]*.3+360)%360;sa=Math.min(1,Math.max(0,sa*(1+HL[k+1]/100)));const l2=Math.min(1,Math.max(0,l+HL[k+2]/100*.25*sa)),c=(1-Math.abs(2*l2-1))*sa,hp=hh/60,X=c*(1-Math.abs(hp%2-1)),m=l2-c/2;
+    [r,G,b]=hp<1?[c,X,0]:hp<2?[X,c,0]:hp<3?[0,c,X]:hp<4?[0,X,c]:hp<5?[X,0,c]:[c,0,X];r+=m;G+=m;b+=m}r*=255;G*=255;b*=255}
+  const n=g?(Math.random()-.5)*g:0;d[i]=r+n;d[i+1]=G+n;d[i+2]=b+n}x.putImageData(id,0,0)}
+const WH=[["sh","Shadows"],["md","Midtones"],["hi","Highlights"]];
+WH.forEach(([k,n])=>{const d=document.createElement("div");d.innerHTML=`<div class="wh" id="w-${k}"><i></i></div><div style="text-align:center;margin-top:4px">${n}</div>`;$("wheels").append(d);const w=d.firstChild;
+ const set=e=>{const r=w.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;st[k+"H"]=Math.round((Math.atan2(dx,-dy)*180/Math.PI+360)%360);st[k+"A"]=Math.round(Math.min(1,Math.hypot(dx,dy)/(r.width/2))*100);sync();draw()};
+ w.onpointerdown=e=>{push();w.setPointerCapture(e.pointerId);set(e)};w.onpointermove=e=>{if(e.buttons)set(e)};w.ondblclick=()=>{push();st[k+"A"]=0;sync();draw()}});
+const MC=[["Red","#e5484d"],["Orange","#f08c3a"],["Yellow","#e8c84a"],["Green","#46a758"],["Aqua","#3cb5c4"],["Blue","#3e63dd"],["Purple","#8e4ec6"],["Magenta","#d6409f"]];let mi=0;
+MC.forEach(([n,c],i)=>{const b=document.createElement("button");b.textContent=n;b.style.borderLeft=`6px solid ${c}`;b.onclick=()=>{mi=i;sync()};$("mixc").append(b)});
+["Hue","Saturation","Luminance"].forEach((n,j)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<span>${n}</span><input type="range" min="-100" max="100" value="0" id="m-${j}"><output id="mo-${j}">0</output>`;$("mixs").append(r);
+ const i=r.querySelector("input");i.onpointerdown=push;i.oninput=()=>{st.mix[mi][j]=+i.value;sync();draw()}});
+function sync(){if(!st.mix)st.mix=def().mix;WH.forEach(([k])=>{const i=$("w-"+k).firstChild,a=st[k+"A"]/100*42,h=st[k+"H"]*Math.PI/180;i.style.left=`calc(50% + ${Math.sin(h)*a}px)`;i.style.top=`calc(50% - ${Math.cos(h)*a}px)`});
+ [...$("mixc").children].forEach((b,i)=>b.classList.toggle("on",i==mi));[0,1,2].forEach(j=>{$("m-"+j).value=st.mix[mi][j];$("mo-"+j).textContent=st.mix[mi][j]});
+ [...S,...G].forEach(([k])=>{$("s-"+k).value=st[k];$("o-"+k).textContent=st[k]});
  $("txt").value=st.text;$("tcol").value=st.tcol;$("tsize").value=st.tsize;[...$("frames").children].forEach(b=>b.classList.toggle("on",b.dataset.fr==st.frame));
  [...$("crops").children].forEach(b=>b.classList.toggle("on",b.textContent==st.crop))}
 function filt(s){const w=s.warmth;return `brightness(${1+s.exposure/100}) contrast(${1+s.contrast/100}) saturate(${1+s.saturation/100}) sepia(${Math.max(0,w)/250}) hue-rotate(${s.hue+(w<0?w*.3:0)}deg) blur(${s.blur*(cv.width/1200)}px)`}
@@ -91,7 +138,7 @@ function render(c,x,s,scale){const sw=IW()*scale,sh=IH()*scale,side=s.rot%180!=0
  let W=side?sh:sw,H=side?sw:sh,cw=W,ch=H;const ar=CROPS[s.crop];
  if(ar){if(W/H>ar)cw=H*ar;else ch=W/ar}
  c.width=Math.round(cw);c.height=Math.round(ch);x.save();x.filter=filt(s);
- x.translate(cw/2,ch/2);x.rotate(s.rot*Math.PI/180);x.scale(s.fh,s.fv);x.drawImage(img,-sw/2,-sh/2,sw,sh);x.restore();x.filter="none";
+ x.translate(cw/2,ch/2);x.rotate(s.rot*Math.PI/180);x.scale(s.fh,s.fv);x.drawImage(img,-sw/2,-sh/2,sw,sh);x.restore();x.filter="none";grade(x,s,cw,ch);
  if(s.fade){x.fillStyle=`rgba(128,124,118,${s.fade/250})`;x.fillRect(0,0,cw,ch)}
  if(s.vignette){const g=x.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.3,cw/2,ch/2,Math.hypot(cw,ch)/2);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(0,0,0,${s.vignette/110})`);x.fillStyle=g;x.fillRect(0,0,cw,ch)}deco(x,s,cw,ch)}
 function draw(){if(!img)return;const m=1600/Math.max(IW(),IH());render(cv,ctx,st,Math.min(1,m));if(split&&orig)drawSplit()}
@@ -107,7 +154,7 @@ stg.ondrop=e=>{e.preventDefault();$("empty").classList.remove("drag");load(e.dat
 $("cmp").onclick=()=>{if(!img)return;split=!split;pos=.5;$("cmp").classList.toggle("on",split);draw()};
 const mv=e=>{if(!split)return;const r=cv.getBoundingClientRect();pos=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));draw()};
 cv.addEventListener("pointerdown",e=>{if(split){cv.setPointerCapture(e.pointerId);mv(e)}});cv.addEventListener("pointermove",e=>{if(e.buttons)mv(e)});
-addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key=="z"){e.preventDefault();$("undo").click()}});
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key=="z"){e.preventDefault();$("undo").click()}if((e.ctrlKey||e.metaKey)&&e.key=="y"){e.preventDefault();$("redo").click()}});
 $("save").textContent="Save / Share";
 $("save").onclick=()=>{if(!img)return;const t=$("fmt").value,ext=t=="image/png"?"png":"jpg",o=document.createElement("canvas");render(o,o.getContext("2d"),st,1);
  o.toBlob(async b=>{const name="safelight_"+Date.now()+"."+ext,f=new File([b],name,{type:t});
@@ -116,8 +163,8 @@ $("save").onclick=()=>{if(!img)return;const t=$("fmt").value,ext=t=="image/png"?
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 const IW=()=>img.naturalWidth||img.width,IH=()=>img.naturalHeight||img.height;
 const cnv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
-const MSG={hq:"Increasing quality…",rm:"Removing background…",blur:"Blurring background…",chg:"Changing background…",hair:"Changing hair colour…",lip:"Applying lipstick…",blush:"Adding blush…",smooth:"Smoothing skin…",teeth:"Whitening teeth…",eyes:"Brightening eyes…",sketch:"Creating pencil sketch…"},
-DONE={hq:"Quality increased ✓",rm:"Background removed ✓",blur:"Background blurred ✓",chg:"Background changed ✓",hair:"Hair colour changed ✓",lip:"Lipstick applied ✓",blush:"Blush added ✓",smooth:"Skin smoothed ✓",teeth:"Teeth whitened ✓",eyes:"Eyes brightened ✓",sketch:"Pencil sketch ready ✓"};
+const MSG={hq:"Increasing quality…",bokeh:"Creating bokeh effect…",rm:"Removing background…",blur:"Blurring background…",chg:"Changing background…",hair:"Changing hair colour…",lip:"Applying lipstick…",blush:"Adding blush…",smooth:"Smoothing skin…",teeth:"Whitening teeth…",eyes:"Brightening eyes…",sketch:"Creating pencil sketch…"},
+DONE={hq:"Quality increased ✓",bokeh:"Bokeh effect added ✓",rm:"Background removed ✓",blur:"Background blurred ✓",chg:"Background changed ✓",hair:"Hair colour changed ✓",lip:"Lipstick applied ✓",blush:"Blush added ✓",smooth:"Skin smoothed ✓",teeth:"Teeth whitened ✓",eyes:"Eyes brightened ✓",sketch:"Pencil sketch ready ✓"};
 function toast(t){busy(t);clearTimeout(toast.t);toast.t=setTimeout(()=>busy(),1800)}
 function busy(t){$("busy").textContent=t||"";$("busy").hidden=!t}
 let visP=null;const V=()=>visP||(visP=(async()=>{const U="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";const m=await import(U+"/vision_bundle.mjs");return{m,f:await m.FilesetResolver.forVisionTasks(U+"/wasm")}})().catch(e=>{visP=null;throw e}));
@@ -137,7 +184,7 @@ function upscale(){const w=IW(),h=IH(),k=Math.min(2,4096/Math.max(w,h));if(k<=1.
 async function ai(k){if(!img)return;if(k=="enh")return autoEnh();busy(MSG[k]||"Processing…");await new Promise(r=>setTimeout(r,50));
  try{let out;const w=IW(),h=IH();if(k=="hq")out=upscale();else if(BEAUTY[k])out=await BEAUTY[k]();else{const p=cutout(await personMask());
   if(k=="rm"){out=p;$("fmt").value="image/png"}else{out=cnv(w,h);const x=out.getContext("2d");
-   if(k=="blur"){x.filter=`blur(${Math.max(w,h)/120}px)`;x.drawImage(img,0,0);x.filter="none"}else{x.fillStyle=$("bgc").value;x.fillRect(0,0,w,h)}x.drawImage(p,0,0)}}
+   if(k=="blur"||k=="bokeh"){x.filter=k=="blur"?`blur(${Math.max(w,h)/120}px)`:`blur(${Math.max(w,h)/55}px) brightness(1.12) saturate(1.3) contrast(1.05)`;x.drawImage(img,0,0);x.filter="none"}else{x.fillStyle=$("bgc").value;x.fillRect(0,0,w,h)}x.drawImage(p,0,0)}}
   push();img=out;draw();toast(DONE[k]||"Done ✓")}catch(e){busy();alert("Something went wrong: "+(e.message||e)+"\nCheck your internet connection and try again.")}}
 const LO=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146],LI=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95],EL=[33,160,158,133,153,144],ER=[362,385,387,263,373,380],
 OV=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
@@ -182,5 +229,20 @@ cv.onclick=e=>{if(split||!st.text)return;push();const r=cv.getBoundingClientRect
 document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{push();st.frame=b.dataset.fr;sync();draw()});
 document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>ai(b.dataset.ai));$("go").onclick=runPrompt;$("prompt").onkeydown=e=>{if(e.key=="Enter")runPrompt()};
 (()=>{const a=document.querySelector("aside");let d;[...a.children].forEach(e=>{if(e.tagName=="H2"){d=document.createElement("div");d.className="sec";a.append(d)}d&&d.append(e)})})();
+(()=>{const host=document.querySelector("aside")||document.querySelector("body>main"),secs=[...host.querySelectorAll(".sec")];
+const N={"Looks":"Looks","Light & colour":"Light","Colour grading (Pro)":"Grade","Colour mixer (HSL)":"HSL","AI tools":"AI","Beauty (AI)":"Beauty","Crop":"Crop","Rotate & flip":"Rotate","Text & stickers":"Text","Frames":"Frames","Clips":"Clips","Playback & trim":"Trim","Transition after selected clip":"Transitions","Speed & slow-mo":"Speed","Filters":"Filters"};
+const O=Object.keys(N),nm=s=>s.querySelector("h2").textContent.trim();secs.sort((a,b)=>O.indexOf(nm(a))-O.indexOf(nm(b)));
+const dock=document.createElement("div"),panel=document.createElement("div"),tabs=document.createElement("nav");dock.id="dock";panel.id="panel";tabs.id="tabs";dock.append(panel,tabs);
+const show=i=>{secs.forEach((s,j)=>s.classList.toggle("act",i==j));[...tabs.children].forEach((b,j)=>b.classList.toggle("on",i==j));panel.scrollTop=0};
+secs.forEach((s,i)=>{panel.append(s);const b=document.createElement("button");b.textContent=N[nm(s)]||nm(s);b.onclick=()=>show(i);tabs.append(b)});
+if(host.tagName=="ASIDE")host.replaceWith(dock);else host.replaceWith(Object.assign(document.createElement("main"),{}),dock),document.querySelector("body>main").append(document.getElementById("stage"),dock);show(0);
+const P=new Map();let z=1,tx=0,ty=0,d0=1,z0=1,m0=[0,0],t0=[0,0],moved=false;const ap=()=>cv.style.transform=z==1?"":`translate(${tx}px,${ty}px) scale(${z})`;
+const panOK=()=>z>1&&!(typeof split!="undefined"&&split);
+cv.addEventListener("pointerdown",e=>{P.set(e.pointerId,e);moved=false;if(P.size==2){const[a,b]=[...P.values()];d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;z0=z}else{m0=[e.clientX,e.clientY];t0=[tx,ty]}});
+cv.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,e);if(P.size==2){const[a,b]=[...P.values()];z=Math.min(6,Math.max(1,z0*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/d0));if(z==1)tx=ty=0;moved=true;ap()}
+ else if(panOK()&&e.buttons){tx=t0[0]+e.clientX-m0[0];ty=t0[1]+e.clientY-m0[1];if(Math.abs(e.clientX-m0[0])+Math.abs(e.clientY-m0[1])>6)moved=true;ap()}});
+["pointerup","pointercancel","pointerleave"].forEach(t=>cv.addEventListener(t,e=>P.delete(e.pointerId)));
+cv.addEventListener("click",e=>{if(moved){e.stopImmediatePropagation();moved=false}},true);cv.addEventListener("dblclick",()=>{z=1;tx=ty=0;ap()});
+document.addEventListener("gesturestart",e=>e.preventDefault());})();
 sync();
 </script></body></html>
