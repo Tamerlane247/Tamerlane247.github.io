@@ -57,7 +57,10 @@ canvas{transform-origin:center;will-change:transform;max-height:100%!important}
 @media(max-width:899px){body>main{flex-direction:column}}
 @media(min-width:900px){body>main #dock{width:360px;border-top:0;border-left:1px solid var(--line)}body>main #panel{flex:1;height:auto}}
 body>main{max-width:none!important;margin:0!important;padding:0!important;width:100%}
-</style></head><body>
+</style><style>body{opacity:0;transition:opacity .25s}body.ready{opacity:1}html{background:#1a1c22}</style>
+<script>setTimeout(()=>document.body&&document.body.classList.add("ready"),2500);
+if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!sessionStorage.r){sessionStorage.r=1;location.reload()}})}</script>
+</head><body>
 <header><h1><img src="icon-192.png" alt="">Safe<span>light</span></h1>
 <a class="btn" href="video.html" style="text-decoration:none">🎬 Video</a><label class="btn">Open photo<input type="file" id="file" accept="image/*" hidden></label>
 <button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="cmp">Before / After</button>
@@ -244,5 +247,6 @@ cv.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;P.set(e.poin
 ["pointerup","pointercancel","pointerleave"].forEach(t=>cv.addEventListener(t,e=>P.delete(e.pointerId)));
 cv.addEventListener("click",e=>{if(moved){e.stopImmediatePropagation();moved=false}},true);cv.addEventListener("dblclick",()=>{z=1;tx=ty=0;ap()});
 document.addEventListener("gesturestart",e=>e.preventDefault());})();
+Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,900))]).then(()=>requestAnimationFrame(()=>document.body.classList.add("ready")));setTimeout(()=>{try{delete sessionStorage.r}catch(e){}},5000);
 sync();
 </script></body></html>
