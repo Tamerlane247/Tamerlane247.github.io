@@ -57,7 +57,9 @@ canvas{transform-origin:center;will-change:transform;max-height:100%!important}
 @media(max-width:899px){body>main{flex-direction:column}}
 @media(min-width:900px){body>main #dock{width:360px;border-top:0;border-left:1px solid var(--line)}body>main #panel{flex:1;height:auto}}
 body>main{max-width:none!important;margin:0!important;padding:0!important;width:100%}
-</style><style>body{opacity:0;transition:opacity .25s}body.ready{opacity:1}html{background:#1a1c22}</style>
+</style><style>body{opacity:0;transition:opacity .25s}body.ready{opacity:1}html{background:#1a1c22}#stage{position:relative}#stage canvas{position:absolute;inset:0;margin:auto;max-width:calc(100% - 20px)!important;max-height:calc(100% - 20px)!important}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:7px 8px!important;font-size:11px!important}#tabs button b{font-size:19px;font-weight:400;line-height:1.1}
+</style>
 <script>setTimeout(()=>document.body&&document.body.classList.add("ready"),2500);
 if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!sessionStorage.r){sessionStorage.r=1;location.reload()}})}</script>
 </head><body>
@@ -233,11 +235,11 @@ document.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{push();st.frame
 document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>ai(b.dataset.ai));$("go").onclick=runPrompt;$("prompt").onkeydown=e=>{if(e.key=="Enter")runPrompt()};
 (()=>{const a=document.querySelector("aside");let d;[...a.children].forEach(e=>{if(e.tagName=="H2"){d=document.createElement("div");d.className="sec";a.append(d)}d&&d.append(e)})})();
 (()=>{const host=document.querySelector("aside")||document.querySelector("body>main"),secs=[...host.querySelectorAll(".sec")];
-const N={"Looks":"Looks","Light & colour":"Light","Colour grading (Pro)":"Grade","Colour mixer (HSL)":"HSL","AI tools":"AI","Beauty (AI)":"Beauty","Crop":"Crop","Rotate & flip":"Rotate","Text & stickers":"Text","Frames":"Frames","Clips":"Clips","Playback & trim":"Trim","Transition after selected clip":"Transitions","Speed & slow-mo":"Speed","Filters":"Filters"};
+const N={"Clips":"🎞|Edit","Playback & trim":"⏱|Trim","Transition after selected clip":"⧉|Transition","Speed & slow-mo":"⚡|Speed","Audio":"🎵|Audio","Effects":"✨|Effects","Filters":"🎨|Filters","Ratio & canvas":"▭|Ratio","Looks":"◐|Looks","Light & colour":"☀|Light","Colour grading (Pro)":"◎|Grade","Colour mixer (HSL)":"🌈|HSL","AI tools":"🤖|AI","Beauty (AI)":"💄|Beauty","Crop":"⛶|Crop","Rotate & flip":"⟳|Rotate","Text & stickers":"T|Text","Frames":"▢|Frames"};
 const O=Object.keys(N),nm=s=>s.querySelector("h2").textContent.trim();secs.sort((a,b)=>O.indexOf(nm(a))-O.indexOf(nm(b)));
 const dock=document.createElement("div"),panel=document.createElement("div"),tabs=document.createElement("nav");dock.id="dock";panel.id="panel";tabs.id="tabs";dock.append(panel,tabs);
 const show=i=>{secs.forEach((s,j)=>s.classList.toggle("act",i==j));[...tabs.children].forEach((b,j)=>b.classList.toggle("on",i==j));panel.scrollTop=0};
-secs.forEach((s,i)=>{panel.append(s);const b=document.createElement("button");b.textContent=N[nm(s)]||nm(s);b.onclick=()=>show(i);tabs.append(b)});
+secs.forEach((s,i)=>{panel.append(s);const b=document.createElement("button");const[ic,lb]=(N[nm(s)]||"•|"+nm(s)).split("|");b.innerHTML=`<b>${ic}</b>${lb}`;b.onclick=()=>show(i);tabs.append(b)});
 if(host.tagName=="ASIDE")host.replaceWith(dock);else host.replaceWith(Object.assign(document.createElement("main"),{}),dock),document.querySelector("body>main").append(document.getElementById("stage"),dock);show(0);
 const P=new Map();let z=1,tx=0,ty=0,d0=1,z0=1,m0=[0,0],t0=[0,0],moved=false;const ap=()=>cv.style.transform=z==1?"":`translate(${tx}px,${ty}px) scale(${z})`;
 const panOK=()=>z>1&&!(typeof split!="undefined"&&split);
